@@ -1,4 +1,4 @@
-# ps-payload-sdk
+# sdk-nxg
 An SDK for writing payloads for exploited PS4s and PS5s, one source tree for
 both consoles. It is modified from the work of [John Törnblom][john]: the
 [ps4-payload-sdk][ps4-sdk] and the [ps5-payload-sdk][ps5-sdk]. Some PS5 files
@@ -145,7 +145,7 @@ Unless a file says otherwise, the rest is GPLv3+.
 [john]: https://github.com/john-tornblom
 [ps4-sdk]: https://github.com/ps4-payload-dev/sdk
 [ps5-sdk]: https://github.com/ps5-payload-dev/sdk
-[rel]: https://github.com/ps-payload-dev/sdk/actions/workflows/ubuntu-latest.yml?query=branch%3Amain+is%3Asuccess
+[rel]: https://github.com/ps-payload-dev/sdk-nxg/actions/workflows/ubuntu-latest.yml?query=branch%3Amain+is%3Asuccess
 [elfldr]: https://github.com/ps-payload-dev/elfldr
 [websrv]: https://github.com/ps-payload-dev/websrv
 [bdj-ipv6-hen]: https://github.com/ps5-payload-dev/bdj-ipv6-hen
