@@ -146,8 +146,8 @@ Unless a file says otherwise, the rest is GPLv3+.
 [ps4-sdk]: https://github.com/ps4-payload-dev/sdk
 [ps5-sdk]: https://github.com/ps5-payload-dev/sdk
 [rel]: https://github.com/ps-payload-dev/sdk-nxg/actions/workflows/ubuntu-latest.yml?query=branch%3Amain+is%3Asuccess
-[elfldr]: https://github.com/ps-payload-dev/elfldr
-[websrv]: https://github.com/ps-payload-dev/websrv
+[elfldr]: https://github.com/ps-payload-dev/elfldr-nxg
+[websrv]: https://github.com/ps-payload-dev/websrv-nxg
 [bdj-ipv6-hen]: https://github.com/ps5-payload-dev/bdj-ipv6-hen
 [remote_lua_loader]: https://github.com/shahrilnet/remote_lua_loader
 [elfloader]: https://github.com/cryonumb/elfloader
