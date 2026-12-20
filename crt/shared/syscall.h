@@ -46,6 +46,7 @@ along with this program; see the file COPYING. If not, see
 #define SYS_stat 188
 #define SYS_sysctl 202
 #define SYS___getcwd 326
+#define SYS_sched_yield 331
 #define SYS_thr_self 432
 #define SYS_mmap 477
 #define SYS_lseek 478
