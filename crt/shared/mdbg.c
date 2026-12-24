@@ -18,6 +18,7 @@ along with this program; see the file COPYING. If not, see
 
 #include "mdbg.h"
 #include "kernel.h"
+#include "lock.h"
 #include "syscall.h"
 
 #if defined(__ORBIS__)
@@ -58,30 +59,21 @@ typedef struct mdbg_res {
   unsigned long len;
 } mdbg_res_t;
 
-/**
- *
- **/
-static int mdbg_memop(int memop, mdbg_memop_args_t *args) {
+static int priv_lock = 0;
+static int priv_users = 0;
+static unsigned long priv_authid = 0;
+static unsigned char priv_caps[16];
+
+static int mdbg_priv_raise(int pid) {
   static const unsigned char privcaps[16] = {0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
                                              0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
                                              0xff, 0xff, 0xff, 0xff};
-  int pid = (int)ps_syscall(SYS_getpid);
-  mdbg_cmd_t cmd = {1, memop};
-  unsigned char caps[16];
-  unsigned long authid;
-  mdbg_res_t res;
-  int restore;
-  long err;
 
-  if (args->pid < 0) {
-    args->pid = pid;
-  }
-
-  if (kernel_get_ucred_caps(pid, caps)) {
+  if (kernel_get_ucred_caps(pid, priv_caps)) {
     return -1;
   }
 
-  if (!(authid = kernel_get_ucred_authid(pid))) {
+  if (!(priv_authid = kernel_get_ucred_authid(pid))) {
     return -1;
   }
 
@@ -90,9 +82,45 @@ static int mdbg_memop(int memop, mdbg_memop_args_t *args) {
   }
 
   if (kernel_set_ucred_caps(pid, privcaps)) {
-    kernel_set_ucred_authid(pid, authid);
+    kernel_set_ucred_authid(pid, priv_authid);
     return -1;
   }
+
+  return 0;
+}
+
+static int mdbg_priv_restore(int pid) {
+  int ret = kernel_set_ucred_authid(pid, priv_authid);
+
+  if (kernel_set_ucred_caps(pid, priv_caps)) {
+    ret = -1;
+  }
+
+  return ret;
+}
+
+/**
+ * The credentials belong to the whole process, so the first thread in raises
+ * them and the last one out restores them. The lock is not held while copying.
+ **/
+static int mdbg_memop(int memop, mdbg_memop_args_t *args) {
+  int pid = (int)ps_syscall(SYS_getpid);
+  mdbg_cmd_t cmd = {1, memop};
+  mdbg_res_t res;
+  int restore = 0;
+  long err;
+
+  if (args->pid < 0) {
+    args->pid = pid;
+  }
+
+  crt_lock(&priv_lock);
+  if (!priv_users && mdbg_priv_raise(pid)) {
+    crt_unlock(&priv_lock);
+    return -1;
+  }
+  priv_users++;
+  crt_unlock(&priv_lock);
 
   do {
     res.len = res.status = 0;
@@ -104,10 +132,12 @@ static int mdbg_memop(int memop, mdbg_memop_args_t *args) {
     args->len -= res.len;
   } while (res.status != 0 && args->len && res.len);
 
-  restore = kernel_set_ucred_authid(pid, authid);
-  if (kernel_set_ucred_caps(pid, caps)) {
-    restore = -1;
+  crt_lock(&priv_lock);
+  if (!--priv_users) {
+    restore = mdbg_priv_restore(pid);
   }
+  crt_unlock(&priv_lock);
+
   if (restore) {
     return -1;
   }

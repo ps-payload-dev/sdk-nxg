@@ -19,6 +19,7 @@ along with this program; see the file COPYING. If not, see
 #include "elf.h"
 #include "kernel_iommu.h"
 #include "nid.h"
+#include "lock.h"
 #include "syscall.h"
 
 /**
@@ -379,16 +380,6 @@ static void kernel_pipe_restore(void) {
 
 static int rw_lock = 0;
 
-static void kernel_rw_lock(void) {
-  while (__atomic_exchange_n(&rw_lock, 1, __ATOMIC_ACQUIRE)) {
-    ps_syscall(SYS_sched_yield);
-  }
-}
-
-static void kernel_rw_unlock(void) {
-  __atomic_store_n(&rw_lock, 0, __ATOMIC_RELEASE);
-}
-
 int kernel_copyin(const void *uaddr, unsigned long kaddr, unsigned long len) {
   kernel_pipebuf_t buf = {0};
   int ret = 0;
@@ -400,10 +391,10 @@ int kernel_copyin(const void *uaddr, unsigned long kaddr, unsigned long len) {
 
   buf.flags.reserved = 0x40000000;
 
-  kernel_rw_lock();
+  crt_lock(&rw_lock);
 
   if (kernel_write(pipe_addr, &buf, sizeof(buf))) {
-    kernel_rw_unlock();
+    crt_unlock(&rw_lock);
     return -1;
   }
 
@@ -417,7 +408,7 @@ int kernel_copyin(const void *uaddr, unsigned long kaddr, unsigned long len) {
   }
 
   kernel_pipe_restore();
-  kernel_rw_unlock();
+  crt_unlock(&rw_lock);
 
   return ret;
 }
@@ -434,10 +425,10 @@ int kernel_copyout(unsigned long kaddr, void *uaddr, unsigned long len) {
   buf.flags.cnt = 0x40000000;
   buf.flags.in = 0x40000000;
 
-  kernel_rw_lock();
+  crt_lock(&rw_lock);
 
   if (kernel_write(pipe_addr, &buf, sizeof(buf))) {
-    kernel_rw_unlock();
+    crt_unlock(&rw_lock);
     return -1;
   }
 
@@ -451,7 +442,7 @@ int kernel_copyout(unsigned long kaddr, void *uaddr, unsigned long len) {
   }
 
   kernel_pipe_restore();
-  kernel_rw_unlock();
+  crt_unlock(&rw_lock);
 
   return ret;
 }

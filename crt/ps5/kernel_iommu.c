@@ -16,6 +16,7 @@ along with this program; see the file COPYING. If not, see
 
 #include "kernel_iommu.h"
 #include "kernel.h"
+#include "lock.h"
 
 /**
  * Physical base address of the AMD IOMMU MMIO region.
@@ -47,6 +48,7 @@ along with this program; see the file COPYING. If not, see
 static unsigned long iommu_mmio_kaddr = 0;
 static unsigned long iommu_cb_base = 0;
 static unsigned long iommu_cb_index = 0;
+static int iommu_lock = 0;
 
 unsigned long __kernel_find_iommu_softc(void);
 
@@ -149,7 +151,7 @@ static unsigned long iommu_patch_word(unsigned long word,
   return word;
 }
 
-int kernel_iommu_copyin(const void *uaddr, unsigned long kaddr,
+static int iommu_copyin(const void *uaddr, unsigned long kaddr,
                         unsigned long len) {
   const unsigned char *src = (const unsigned char *)uaddr;
   unsigned long paddr;
@@ -218,6 +220,17 @@ int kernel_iommu_copyin(const void *uaddr, unsigned long kaddr,
   }
 
   return 0;
+}
+
+int kernel_iommu_copyin(const void *uaddr, unsigned long kaddr,
+                        unsigned long len) {
+  int ret;
+
+  crt_lock(&iommu_lock);
+  ret = iommu_copyin(uaddr, kaddr, len);
+  crt_unlock(&iommu_lock);
+
+  return ret;
 }
 
 int kernel_iommu_setlong(unsigned long kaddr, unsigned long val) {
