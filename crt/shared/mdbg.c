@@ -102,6 +102,7 @@ static int mdbg_priv_restore(int pid) {
 /**
  * The credentials belong to the whole process, so the first thread in raises
  * them and the last one out restores them. The lock is not held while copying.
+ * The syscall succeeds even if the kernel refused the memory; res.status tells.
  **/
 static int mdbg_memop(int memop, mdbg_memop_args_t *args) {
   int pid = (int)ps_syscall(SYS_getpid);
@@ -131,6 +132,10 @@ static int mdbg_memop(int memop, mdbg_memop_args_t *args) {
     args->dst += res.len;
     args->len -= res.len;
   } while (res.status != 0 && args->len && res.len);
+
+  if (err >= 0 && res.status != 0 && args->len) {
+    err = -1;
+  }
 
   crt_lock(&priv_lock);
   if (!--priv_users) {

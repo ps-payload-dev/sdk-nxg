@@ -21,6 +21,7 @@ along with this program; see the file COPYING. If not, see
 #define X86_PG_PS 0x80
 
 #define PG_FRAME (0xffffffffff000ul)
+#define PG_SIZE 0x4000ul
 
 /**
  * Walk the page table hierarchy (9 bit indices in 4 levels) to find the
@@ -84,10 +85,17 @@ int kernel_proc_getpaddr(int pid, unsigned long vaddr, unsigned long *paddr,
   return -1;
 }
 
+/**
+ * From 14.00 the hypervisor makes game code execute-only, and touching such a
+ * page through the direct map takes the console down. mdbg refuses to read it,
+ * so every page is read with mdbg before it is written, which also loads it.
+ **/
 int kernel_proc_copyin(int pid, const void *buf, unsigned long addr,
                        unsigned long len) {
   unsigned long paddr;
   unsigned long plen;
+  unsigned long left;
+  unsigned char probe;
 
   // lets see if we can just use mdbg
   if (!mdbg_copyin(pid, buf, addr, len)) {
@@ -95,10 +103,15 @@ int kernel_proc_copyin(int pid, const void *buf, unsigned long addr,
   }
 
   for (unsigned long i = 0; i < len; i += plen) {
-    if (kernel_proc_getpaddr(pid, addr + i, &paddr, &plen)) {
+    if (mdbg_copyout(pid, addr + i, &probe, sizeof(probe)) ||
+        kernel_proc_getpaddr(pid, addr + i, &paddr, &plen)) {
       return -1;
     }
 
+    left = PG_SIZE - ((addr + i) & (PG_SIZE - 1));
+    if (plen > left) {
+      plen = left;
+    }
     if (plen > len - i) {
       plen = len - i;
     }
@@ -114,28 +127,5 @@ int kernel_proc_copyin(int pid, const void *buf, unsigned long addr,
 
 int kernel_proc_copyout(int pid, unsigned long addr, void *buf,
                         unsigned long len) {
-  unsigned long paddr;
-  unsigned long plen;
-
-  // lets see if we can just use mdbg
-  if (!mdbg_copyout(pid, addr, buf, len)) {
-    return 0;
-  }
-
-  for (unsigned long i = 0; i < len; i += plen) {
-    if (kernel_proc_getpaddr(pid, addr + i, &paddr, &plen)) {
-      return -1;
-    }
-
-    if (plen > len - i) {
-      plen = len - i;
-    }
-
-    if (kernel_copyout(KERNEL_ADDRESS_DMAP_BASE + paddr,
-                       ((unsigned char *)buf) + i, plen)) {
-      return -1;
-    }
-  }
-
-  return 0;
+  return mdbg_copyout(pid, addr, buf, len);
 }
