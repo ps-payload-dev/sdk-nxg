@@ -85,6 +85,7 @@ typedef struct dynlib_obj {
 
   unsigned long mapbase;
   unsigned long mapsize;
+#if defined(__ORBIS__)
   unsigned long textsize;
 
   unsigned long database;
@@ -93,14 +94,17 @@ typedef struct dynlib_obj {
   unsigned long unknown1;
   unsigned long unknown1size;
 
-#if defined(__ORBIS__)
   unsigned long vaddrbase;
   unsigned long relocbase;
   unsigned long entry;
 #elif defined(__PROSPERO__)
+  unsigned long segments;
+  unsigned long segmentcount;
+  unsigned long textsegment;
+  unsigned long unknown1;
+  unsigned long datasegment;
+
   unsigned long entry;
-  unsigned long unknown2;
-  unsigned long vaddrbase;
 #endif
 
   unsigned int tlsindex;
@@ -110,12 +114,12 @@ typedef struct dynlib_obj {
   unsigned long tlsoffset;
   unsigned long tlsalign;
 
+#if defined(__ORBIS__)
   unsigned long pltgot;
 
-#if defined(__ORBIS__)
   unsigned long unknown2[7];
 #elif defined(__PROSPERO__)
-  unsigned long unknown3[6];
+  unsigned long unknown2[9];
 #endif
 
   unsigned long init;
