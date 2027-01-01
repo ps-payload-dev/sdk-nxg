@@ -215,7 +215,7 @@ int init_offsets(int fw_version) {
     KERNEL_ADDRESS_COPYIN = KERNEL_ADDRESS_IMAGE_BASE + 0x003FDFD0;
     KERNEL_ADDRESS_COPYOUT = KERNEL_ADDRESS_IMAGE_BASE + 0x003FDF50;
 
-    KERNEL_OFFSET_VMSPACE_P_ROOT = 0; /* not yet researched this far back */
+    KERNEL_OFFSET_VMSPACE_P_ROOT = 0xF8;
     break;
 
   case 0x1500000:
@@ -224,7 +224,7 @@ int init_offsets(int fw_version) {
     KERNEL_ADDRESS_COPYIN = KERNEL_ADDRESS_IMAGE_BASE + 0x004019F0;
     KERNEL_ADDRESS_COPYOUT = KERNEL_ADDRESS_IMAGE_BASE + 0x00401970;
 
-    KERNEL_OFFSET_VMSPACE_P_ROOT = 0; /* not yet researched this far back */
+    KERNEL_OFFSET_VMSPACE_P_ROOT = 0xF8;
     break;
 
   case 0x1510000:
@@ -233,7 +233,7 @@ int init_offsets(int fw_version) {
     KERNEL_ADDRESS_COPYIN = KERNEL_ADDRESS_IMAGE_BASE + 0x00401D70;
     KERNEL_ADDRESS_COPYOUT = KERNEL_ADDRESS_IMAGE_BASE + 0x00401CF0;
 
-    KERNEL_OFFSET_VMSPACE_P_ROOT = 0; /* not yet researched this far back */
+    KERNEL_OFFSET_VMSPACE_P_ROOT = 0xF8;
     break;
 
   case 0x1520000:
@@ -242,7 +242,7 @@ int init_offsets(int fw_version) {
     KERNEL_ADDRESS_COPYIN = KERNEL_ADDRESS_IMAGE_BASE + 0x00401E50;
     KERNEL_ADDRESS_COPYOUT = KERNEL_ADDRESS_IMAGE_BASE + 0x00401DD0;
 
-    KERNEL_OFFSET_VMSPACE_P_ROOT = 0; /* not yet researched this far back */
+    KERNEL_OFFSET_VMSPACE_P_ROOT = 0xF8;
     break;
 
   case 0x1600000:
@@ -253,7 +253,7 @@ int init_offsets(int fw_version) {
     KERNEL_ADDRESS_COPYIN = KERNEL_ADDRESS_IMAGE_BASE + 0x00403C10;
     KERNEL_ADDRESS_COPYOUT = KERNEL_ADDRESS_IMAGE_BASE + 0x00403B90;
 
-    KERNEL_OFFSET_VMSPACE_P_ROOT = 0; /* not yet researched this far back */
+    KERNEL_OFFSET_VMSPACE_P_ROOT = 0xF8;
     break;
 
   case 0x1700000:
@@ -265,7 +265,7 @@ int init_offsets(int fw_version) {
     KERNEL_ADDRESS_COPYIN = KERNEL_ADDRESS_IMAGE_BASE + 0x004111A0;
     KERNEL_ADDRESS_COPYOUT = KERNEL_ADDRESS_IMAGE_BASE + 0x00411120;
 
-    KERNEL_OFFSET_VMSPACE_P_ROOT = 0; /* not yet researched this far back */
+    KERNEL_OFFSET_VMSPACE_P_ROOT = 0xF8;
     break;
 
   case 0x1750000:
@@ -274,7 +274,7 @@ int init_offsets(int fw_version) {
     KERNEL_ADDRESS_COPYIN = KERNEL_ADDRESS_IMAGE_BASE + 0x00413C50;
     KERNEL_ADDRESS_COPYOUT = KERNEL_ADDRESS_IMAGE_BASE + 0x00413BD0;
 
-    KERNEL_OFFSET_VMSPACE_P_ROOT = 0; /* not yet researched this far back */
+    KERNEL_OFFSET_VMSPACE_P_ROOT = 0xF8;
     break;
 
   case 0x1760000:
@@ -283,7 +283,7 @@ int init_offsets(int fw_version) {
     KERNEL_ADDRESS_COPYIN = KERNEL_ADDRESS_IMAGE_BASE + 0x00413CC0;
     KERNEL_ADDRESS_COPYOUT = KERNEL_ADDRESS_IMAGE_BASE + 0x00413C40;
 
-    KERNEL_OFFSET_VMSPACE_P_ROOT = 0; /* not yet researched this far back */
+    KERNEL_OFFSET_VMSPACE_P_ROOT = 0xF8;
     break;
 
   case 0x2000000:
@@ -292,7 +292,7 @@ int init_offsets(int fw_version) {
     KERNEL_ADDRESS_COPYIN = KERNEL_ADDRESS_IMAGE_BASE + 0x00453900;
     KERNEL_ADDRESS_COPYOUT = KERNEL_ADDRESS_IMAGE_BASE + 0x00453880;
 
-    KERNEL_OFFSET_VMSPACE_P_ROOT = 0; /* not yet researched this far back */
+    KERNEL_OFFSET_VMSPACE_P_ROOT = 0x100;
     break;
 
   case 0x2010000:
@@ -301,7 +301,7 @@ int init_offsets(int fw_version) {
     KERNEL_ADDRESS_COPYIN = KERNEL_ADDRESS_IMAGE_BASE + 0x00453930;
     KERNEL_ADDRESS_COPYOUT = KERNEL_ADDRESS_IMAGE_BASE + 0x004538B0;
 
-    KERNEL_OFFSET_VMSPACE_P_ROOT = 0; /* not yet researched this far back */
+    KERNEL_OFFSET_VMSPACE_P_ROOT = 0x100;
     break;
 
   case 0x2020000:
@@ -310,7 +310,7 @@ int init_offsets(int fw_version) {
     KERNEL_ADDRESS_COPYIN = KERNEL_ADDRESS_IMAGE_BASE + 0x00453B20;
     KERNEL_ADDRESS_COPYOUT = KERNEL_ADDRESS_IMAGE_BASE + 0x00453AA0;
 
-    KERNEL_OFFSET_VMSPACE_P_ROOT = 0; /* not yet researched this far back */
+    KERNEL_OFFSET_VMSPACE_P_ROOT = 0x100;
     break;
 
   case 0x2030000:
@@ -320,7 +320,7 @@ int init_offsets(int fw_version) {
     KERNEL_ADDRESS_COPYIN = KERNEL_ADDRESS_IMAGE_BASE + 0x00453D00;
     KERNEL_ADDRESS_COPYOUT = KERNEL_ADDRESS_IMAGE_BASE + 0x00453C80;
 
-    KERNEL_OFFSET_VMSPACE_P_ROOT = 0; /* not yet researched this far back */
+    KERNEL_OFFSET_VMSPACE_P_ROOT = 0x100;
     break;
 
   case 0x2500000:
@@ -329,7 +329,7 @@ int init_offsets(int fw_version) {
     KERNEL_ADDRESS_COPYIN = KERNEL_ADDRESS_IMAGE_BASE + 0x0045AC40;
     KERNEL_ADDRESS_COPYOUT = KERNEL_ADDRESS_IMAGE_BASE + 0x0045ABC0;
 
-    KERNEL_OFFSET_VMSPACE_P_ROOT = 0; /* not yet researched this far back */
+    KERNEL_OFFSET_VMSPACE_P_ROOT = 0x108;
     break;
 
   case 0x2510000:
@@ -338,7 +338,7 @@ int init_offsets(int fw_version) {
     KERNEL_ADDRESS_COPYIN = KERNEL_ADDRESS_IMAGE_BASE + 0x0045AC70;
     KERNEL_ADDRESS_COPYOUT = KERNEL_ADDRESS_IMAGE_BASE + 0x0045ABF0;
 
-    KERNEL_OFFSET_VMSPACE_P_ROOT = 0; /* not yet researched this far back */
+    KERNEL_OFFSET_VMSPACE_P_ROOT = 0x108;
     break;
 
   case 0x2550000:
@@ -348,7 +348,7 @@ int init_offsets(int fw_version) {
     KERNEL_ADDRESS_COPYIN = KERNEL_ADDRESS_IMAGE_BASE + 0x0045B650;
     KERNEL_ADDRESS_COPYOUT = KERNEL_ADDRESS_IMAGE_BASE + 0x0045B5D0;
 
-    KERNEL_OFFSET_VMSPACE_P_ROOT = 0; /* not yet researched this far back */
+    KERNEL_OFFSET_VMSPACE_P_ROOT = 0x108;
     break;
 
   case 0x3000000:
@@ -357,7 +357,7 @@ int init_offsets(int fw_version) {
     KERNEL_ADDRESS_COPYIN = KERNEL_ADDRESS_IMAGE_BASE + 0x004809F0;
     KERNEL_ADDRESS_COPYOUT = KERNEL_ADDRESS_IMAGE_BASE + 0x00480970;
 
-    KERNEL_OFFSET_VMSPACE_P_ROOT = 0; /* not yet researched this far back */
+    KERNEL_OFFSET_VMSPACE_P_ROOT = 0x108;
     break;
 
   case 0x3100000:
@@ -367,7 +367,7 @@ int init_offsets(int fw_version) {
     KERNEL_ADDRESS_COPYIN = KERNEL_ADDRESS_IMAGE_BASE + 0x00480AE0;
     KERNEL_ADDRESS_COPYOUT = KERNEL_ADDRESS_IMAGE_BASE + 0x00480A60;
 
-    KERNEL_OFFSET_VMSPACE_P_ROOT = 0; /* not yet researched this far back */
+    KERNEL_OFFSET_VMSPACE_P_ROOT = 0x108;
     break;
 
   case 0x3150000:
@@ -376,7 +376,7 @@ int init_offsets(int fw_version) {
     KERNEL_ADDRESS_COPYIN = KERNEL_ADDRESS_IMAGE_BASE + 0x00480C30;
     KERNEL_ADDRESS_COPYOUT = KERNEL_ADDRESS_IMAGE_BASE + 0x00480BB0;
 
-    KERNEL_OFFSET_VMSPACE_P_ROOT = 0; /* not yet researched this far back */
+    KERNEL_OFFSET_VMSPACE_P_ROOT = 0x108;
     break;
 
   case 0x3500000:
