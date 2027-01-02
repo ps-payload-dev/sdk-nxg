@@ -109,7 +109,7 @@ static int sprx_open(rtld_lib_t *ctx) {
     error = 1;
   } else if (kernel_copyout(obj.path, lib->soname, 1024) < 0) {
     error = 1;
-  } else if (kernel_copyout(obj.dynsec, &dynsec, sizeof(dynsec)) < 0) {
+  } else if (kernel_dynlib_dynsec(&obj, &dynsec) < 0) {
     error = 1;
   } else if (!(lib->strtab = malloc(dynsec.strtabsize))) {
     klog_perror("malloc");

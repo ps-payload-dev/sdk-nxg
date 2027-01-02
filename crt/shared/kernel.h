@@ -293,6 +293,7 @@ unsigned long kernel_get_proc_currdir(int pid);
 int kernel_set_proc_currdir(int pid, unsigned long vnode);
 
 int kernel_dynlib_obj(int pid, unsigned int handle, dynlib_obj_t *obj);
+int kernel_dynlib_dynsec(const dynlib_obj_t *obj, dynlib_dynsec_t *dynsec);
 int kernel_dynlib_handle(int pid, const char *basename, unsigned int *handle);
 int kernel_dynlib_find_handle(int pid, unsigned long addr,
                               unsigned int *handle);

@@ -45,6 +45,15 @@ static struct {
 } proc_cache[PROC_CACHE_SIZE] = {0};
 #endif
 
+#if defined(__ORBIS__)
+static void *memset(void *dst, int c, unsigned long len) {
+  for (unsigned long i = 0; i < len; i++) {
+    ((unsigned char *)dst)[i] = c;
+  }
+  return dst;
+}
+#endif
+
 /**
  * we need memcmp() before we can resolve symbols.
  **/
@@ -176,7 +185,111 @@ unsigned long kernel_get_root_vnode(void) {
   return vnode;
 }
 
+typedef struct dynlib_layout {
+  unsigned short next;
+  unsigned short refcount;
+  unsigned short vaddrbase;
+  unsigned short tlsindex;
+  unsigned short tlsinit;
+  unsigned short init;
+  unsigned short dynsec;
+} dynlib_layout_t;
+
+static const dynlib_layout_t *dynlib_layout(void) {
+#if defined(__ORBIS__)
+  static const dynlib_layout_t layouts[] = {
+      {0x10, 0x28, 0x60, 0x94, 0x98, 0x138, 0x1c0},
+      {0x10, 0x28, 0x60, 0x94, 0x98, 0x100, 0x188},
+      {0x10, 0x30, 0x68, 0x80, 0x88, 0xf0, 0x150},
+      {0x10, 0x30, 0x78, 0x90, 0x98, 0x100, 0x160},
+  };
+  unsigned int fw = kernel_get_fw_version() >> 16;
+
+  if (!fw || fw >= 0x350) {
+    return 0;
+  }
+  if (fw < 0x170) {
+    return &layouts[0];
+  }
+  if (fw < 0x200) {
+    return &layouts[1];
+  }
+
+  return fw < 0x250 ? &layouts[2] : &layouts[3];
+#else
+  return 0;
+#endif
+}
+
+static unsigned long dynlib_offset(const dynlib_layout_t *layout,
+                                   unsigned long offset) {
+  unsigned long refcount = __builtin_offsetof(dynlib_obj_t, refcount);
+
+  if (!layout) {
+    return offset;
+  }
+
+  return offset < refcount ? offset + layout->next
+                           : offset - refcount + layout->refcount;
+}
+
+static int dynlib_read_obj(const dynlib_layout_t *layout, unsigned long kaddr,
+                           dynlib_obj_t *obj) {
+#if defined(__ORBIS__)
+  if (layout) {
+    const struct {
+      unsigned long from;
+      void *to;
+      unsigned long size;
+    } parts[] = {
+        {layout->next, &obj->next, 2 * sizeof(long)},
+        {layout->refcount, &obj->refcount,
+         __builtin_offsetof(dynlib_obj_t, unknown1) -
+             __builtin_offsetof(dynlib_obj_t, refcount)},
+        {layout->vaddrbase, &obj->vaddrbase, 3 * sizeof(long)},
+        {layout->tlsindex, &obj->tlsindex, sizeof(obj->tlsindex)},
+        {layout->tlsinit, &obj->tlsinit, 5 * sizeof(long)},
+        {layout->init, &obj->init,
+         __builtin_offsetof(dynlib_obj_t, unknown5) -
+             __builtin_offsetof(dynlib_obj_t, init)},
+        {layout->dynsec, &obj->dynsec, sizeof(obj->dynsec)},
+    };
+
+    memset(obj, 0, sizeof(*obj));
+
+    for (unsigned long i = 0; i < sizeof(parts) / sizeof(*parts); i++) {
+      if (kernel_copyout(kaddr + parts[i].from, parts[i].to, parts[i].size) <
+          0) {
+        return -1;
+      }
+    }
+
+    return 0;
+  }
+#endif
+
+  return kernel_copyout(kaddr, obj, sizeof(*obj)) < 0 ? -1 : 0;
+}
+
+int kernel_dynlib_dynsec(const dynlib_obj_t *obj, dynlib_dynsec_t *dynsec) {
+#if defined(__ORBIS__)
+  unsigned int fw = kernel_get_fw_version() >> 16;
+
+  if (fw && fw < 0x200) {
+    memset(dynsec, 0, sizeof(*dynsec));
+
+    return kernel_copyout(obj->dynsec + 0x10, &dynsec->symtab,
+                          __builtin_offsetof(dynlib_dynsec_t, hash) -
+                              __builtin_offsetof(dynlib_dynsec_t, symtab));
+  }
+#endif
+
+  return kernel_copyout(obj->dynsec, dynsec, sizeof(*dynsec));
+}
+
 int kernel_dynlib_obj(int pid, unsigned int handle, dynlib_obj_t *obj) {
+  const dynlib_layout_t *layout = dynlib_layout();
+  unsigned long next = 0;
   unsigned long kproc;
   unsigned long kaddr;
 
@@ -190,7 +303,7 @@ int kernel_dynlib_obj(int pid, unsigned int handle, dynlib_obj_t *obj) {
   }
 
   do {
-    if (kernel_copyout(kaddr, &kaddr, sizeof(kaddr)) < 0) {
+    if (kernel_copyout(kaddr + next, &kaddr, sizeof(kaddr)) < 0) {
       return -1;
     }
     if (!kaddr) {
@@ -198,21 +311,22 @@ int kernel_dynlib_obj(int pid, unsigned int handle, dynlib_obj_t *obj) {
       return -1;
     }
 
-    if (kernel_copyout(kaddr + __builtin_offsetof(dynlib_obj_t, handle),
+    next = dynlib_offset(layout, 0);
+
+    if (kernel_copyout(kaddr + dynlib_offset(layout, __builtin_offsetof(
+                                                         dynlib_obj_t, handle)),
                        &obj->handle, sizeof(obj->handle)) < 0) {
       return -1;
     }
   } while (obj->handle != handle);
 
-  if (kernel_copyout(kaddr, obj, sizeof(dynlib_obj_t)) < 0) {
-    return -1;
-  }
-
-  return 0;
+  return dynlib_read_obj(layout, kaddr, obj);
 }
 
 int kernel_dynlib_find_handle(int pid, unsigned long addr,
                               unsigned int *handle) {
+  const dynlib_layout_t *layout = dynlib_layout();
+  unsigned long next = 0;
   unsigned long mapbase;
   unsigned long mapsize;
   unsigned long kproc;
@@ -229,7 +343,7 @@ int kernel_dynlib_find_handle(int pid, unsigned long addr,
   }
 
   while (1) {
-    if (kernel_copyout(kaddr, &kaddr, sizeof(kaddr)) < 0) {
+    if (kernel_copyout(kaddr + next, &kaddr, sizeof(kaddr)) < 0) {
       return -1;
     }
     if (!kaddr) {
@@ -237,19 +351,27 @@ int kernel_dynlib_find_handle(int pid, unsigned long addr,
       return -1;
     }
 
-    if (kernel_copyout(kaddr + __builtin_offsetof(dynlib_obj_t, mapbase),
-                       &mapbase, sizeof(mapbase)) < 0) {
+    next = dynlib_offset(layout, 0);
+
+    if (kernel_copyout(
+            kaddr + dynlib_offset(layout,
+                                  __builtin_offsetof(dynlib_obj_t, mapbase)),
+            &mapbase, sizeof(mapbase)) < 0) {
       return -1;
     }
 
-    if (kernel_copyout(kaddr + __builtin_offsetof(dynlib_obj_t, mapsize),
-                       &mapsize, sizeof(mapsize)) < 0) {
+    if (kernel_copyout(
+            kaddr + dynlib_offset(layout,
+                                  __builtin_offsetof(dynlib_obj_t, mapsize)),
+            &mapsize, sizeof(mapsize)) < 0) {
       return -1;
     }
 
     if (mapbase <= addr && addr <= mapbase + mapsize) {
-      if (kernel_copyout(kaddr + __builtin_offsetof(dynlib_obj_t, handle), &h,
-                         sizeof(h)) < 0) {
+      if (kernel_copyout(
+              kaddr + dynlib_offset(layout,
+                                    __builtin_offsetof(dynlib_obj_t, handle)),
+              &h, sizeof(h)) < 0) {
         return -1;
       }
       *handle = (unsigned int)h;
@@ -261,6 +383,8 @@ int kernel_dynlib_find_handle(int pid, unsigned long addr,
 }
 
 int kernel_dynlib_handle(int pid, const char *basename, unsigned int *handle) {
+  const dynlib_layout_t *layout = dynlib_layout();
+  unsigned long next = 0;
   unsigned long kproc;
   unsigned long kaddr;
   unsigned long kpath;
@@ -280,22 +404,27 @@ int kernel_dynlib_handle(int pid, const char *basename, unsigned int *handle) {
 
   blen = strlen(basename);
   do {
-    if (kernel_copyout(kaddr, &kaddr, sizeof(kaddr)) < 0) {
+    if (kernel_copyout(kaddr + next, &kaddr, sizeof(kaddr)) < 0) {
       return -1;
     }
     if (!kaddr) {
       SET_ERRNO(EINVAL);
       return -1;
     }
-    if (kernel_copyout(kaddr + __builtin_offsetof(dynlib_obj_t, path), &kpath,
-                       sizeof(kpath)) < 0) {
+
+    next = dynlib_offset(layout, 0);
+
+    if (kernel_copyout(kaddr + dynlib_offset(layout, __builtin_offsetof(
+                                                         dynlib_obj_t, path)),
+                       &kpath, sizeof(kpath)) < 0) {
       return -1;
     }
     if (kernel_copyout(kpath, path, sizeof(path)) < 0) {
       return -1;
     }
 
-    if (kernel_copyout(kaddr + __builtin_offsetof(dynlib_obj_t, handle),
+    if (kernel_copyout(kaddr + dynlib_offset(layout, __builtin_offsetof(
+                                                         dynlib_obj_t, handle)),
                        &temphandle, sizeof(temphandle)) < 0) {
       return -1;
     }
@@ -389,7 +518,7 @@ unsigned long kernel_dynlib_resolve(int pid, int handle, const char *nid) {
   if (kernel_dynlib_obj(pid, handle, &obj)) {
     return 0;
   }
-  if (kernel_copyout(obj.dynsec, &dynsec, sizeof(dynsec)) < 0) {
+  if (kernel_dynlib_dynsec(&obj, &dynsec) < 0) {
     return 0;
   }
 
